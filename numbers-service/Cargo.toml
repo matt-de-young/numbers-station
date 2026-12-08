@@ -1,18 +1,44 @@
 [package]
 name = "numbers-service"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
+rust-version = "1.88"
+description = "A gRPC random number broadcaster inspired by radio numbers stations"
+license = "MIT"
+publish = false
 
 [dependencies]
 figment = { version = "0.10", features = ["env"] }
-futures = "0.3"
 prost = "0.14"
 prost-types = "0.14"
 rand = "0.10"
+rand_chacha = "0.10"
 serde = { version = "1.0", features = ["derive"] }
+thiserror = "2.0"
+tokio = { version = "1.48", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-stream = { version = "0.1.17", features = ["sync"] }
+tokio-util = "0.7"
 tonic = "0.14"
 tonic-health = "0.14"
 tonic-prost = "0.14"
 tonic-reflection = "0.14"
-tokio = { version = "1.0", features = ["full"] }
-tokio-stream = "0.1"
+tower-http = { version = "0.7", features = ["trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+figment = { version = "0.10", features = ["env", "test"] }
+tokio = { version = "1.48", features = ["test-util"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+unreachable_pub = "warn"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+
+[build-dependencies]
+prost = "0.14"
+protox = "0.10"
+tonic-prost-build = "0.14"

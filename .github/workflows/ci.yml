@@ -12,6 +12,11 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # Pinned so lint and format results don't change with buf releases. Use the
+  # same version locally (see README).
+  BUF_VERSION: 1.76.0
+
 jobs:
   buf:
     name: Buf
@@ -26,20 +31,12 @@ jobs:
       # BSR push/archive are disabled: the module isn't published.
       - uses: bufbuild/buf-action@v1
         with:
-          # Pinned so generated output (checked below) doesn't drift with buf releases.
-          version: 1.76.0
+          version: ${{ env.BUF_VERSION }}
           push: false
           archive: false
-      - name: Check generated code is up to date
-        run: |
-          buf generate
-          buf build --as-file-descriptor-set -o numbers-service/src/numbers.v1.binpb
-          if [ -n "$(git status --porcelain)" ]; then
-            git status --short
-            git diff --stat
-            echo "::error::Generated code is out of date. Run 'buf generate' and 'buf build --as-file-descriptor-set -o numbers-service/src/numbers.v1.binpb', then commit the result."
-            exit 1
-          fi
+          # buf-action already skips fork PRs. Dependabot PRs also get a
+          # read-only token, so posting the comment would fail the job.
+          pr_comment: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
 
   # Lint and test run as parallel jobs: clippy only type-checks while tests do
   # a full build, so they share little build output, and the split gives
@@ -54,9 +51,8 @@ jobs:
       CARGO_TERM_COLOR: always
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
+      # Installs the toolchain pinned in rust-toolchain.toml.
+      - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: numbers-service
@@ -76,9 +72,32 @@ jobs:
       CARGO_TERM_COLOR: always
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: numbers-service
       - name: Test
         run: cargo test --locked
+
+  # Checks the crate still builds on the minimum supported Rust version
+  # declared as `rust-version` in Cargo.toml.
+  msrv:
+    name: Rust MSRV
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: numbers-service
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the MSRV toolchain
+        run: |
+          msrv=$(grep -m1 '^rust-version' Cargo.toml | cut -d'"' -f2)
+          rustup toolchain install "$msrv" --profile minimal
+          echo "MSRV=$msrv" >> "$GITHUB_ENV"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: numbers-service
+      - name: Check
+        run: cargo +"$MSRV" check --all-targets --locked
