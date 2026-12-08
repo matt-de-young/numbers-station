@@ -1,4 +1,4 @@
-use rand::Rng;
+use rand::RngExt;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -7,8 +7,8 @@ use tokio::time;
 use crate::proto::StreamStationReply;
 use crate::types::{BroadcastMap, StoredStation};
 
-fn gen_number(rng: &mut impl Rng) -> String {
-    let n = rng.gen::<u64>();
+fn gen_number(rng: &mut impl RngExt) -> String {
+    let n = rng.random::<u64>();
     format!(
         "{:02}{:03}{:02}",
         n % 100,

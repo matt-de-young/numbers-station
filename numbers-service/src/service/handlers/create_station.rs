@@ -131,10 +131,10 @@ mod tests {
         let mut rng1 = station1.rng.lock().unwrap();
         let mut rng2 = station2.rng.lock().unwrap();
 
-        use rand::Rng;
+        use rand::RngExt;
         for _ in 0..5 {
-            let num1: u32 = rng1.gen();
-            let num2: u32 = rng2.gen();
+            let num1: u32 = rng1.random();
+            let num2: u32 = rng2.random();
             assert_eq!(
                 num1, num2,
                 "RNGs with same seed should generate same numbers"
@@ -174,11 +174,11 @@ mod tests {
         let mut rng1 = station1.rng.lock().unwrap();
         let mut rng2 = station2.rng.lock().unwrap();
 
-        use rand::Rng;
+        use rand::RngExt;
         let mut all_numbers_same = true;
         for _ in 0..5 {
-            let num1: u32 = rng1.gen();
-            let num2: u32 = rng2.gen();
+            let num1: u32 = rng1.random();
+            let num2: u32 = rng2.random();
             if num1 != num2 {
                 all_numbers_same = false;
                 break;
