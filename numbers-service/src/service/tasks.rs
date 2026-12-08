@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::time;
 
-use crate::proto::StreamStationReply;
+use crate::proto::StreamStationResponse;
 use crate::types::{BroadcastMap, StoredStation};
 
 fn gen_number(rng: &mut impl RngExt) -> String {
@@ -53,7 +53,7 @@ pub fn start_broadcast_loop(
                             let message = gen_number(&mut *rng_lock);
 
                             if let Some(txs) = broadcasts_lock.get(station_id) {
-                                let reply = StreamStationReply { message };
+                                let reply = StreamStationResponse { message };
                                 for tx in txs {
                                     let _ = tx.try_send(Ok(reply.clone()));
                                 }

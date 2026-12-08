@@ -11,20 +11,20 @@ use std::time::Duration;
 use tonic::{Request, Response, Status};
 
 use self::tasks::{start_broadcast_loop, start_cleanup_loop};
-use crate::proto::numbers::numbers_server::Numbers;
+use crate::proto::numbers::numbers_service_server::NumbersService;
 use crate::proto::numbers::{
-    CreateStationReply, CreateStationRequest, ListStationsReply, ListStationsRequest,
-    StreamStationReply, StreamStationRequest,
+    CreateStationRequest, CreateStationResponse, ListStationsRequest, ListStationsResponse,
+    StreamStationRequest, StreamStationResponse,
 };
 use crate::types::{BroadcastMap, StoredStation};
 
-pub struct NumbersService {
+pub struct NumbersStation {
     stations: Arc<Mutex<HashMap<i32, StoredStation>>>,
     number_broadcasts: BroadcastMap,
     max_stations: usize,
 }
 
-impl NumbersService {
+impl NumbersStation {
     pub fn new(
         max_stations: usize,
         cleanup_interval: Duration,
@@ -68,21 +68,21 @@ impl NumbersService {
 }
 
 #[tonic::async_trait]
-impl Numbers for NumbersService {
+impl NumbersService for NumbersStation {
     type StreamStationStream =
-        Pin<Box<dyn Stream<Item = Result<StreamStationReply, Status>> + Send + 'static>>;
+        Pin<Box<dyn Stream<Item = Result<StreamStationResponse, Status>> + Send + 'static>>;
 
     async fn list_stations(
         &self,
         request: Request<ListStationsRequest>,
-    ) -> Result<Response<ListStationsReply>, Status> {
+    ) -> Result<Response<ListStationsResponse>, Status> {
         self.handle_list_stations(request).await
     }
 
     async fn create_station(
         &self,
         request: Request<CreateStationRequest>,
-    ) -> Result<Response<CreateStationReply>, Status> {
+    ) -> Result<Response<CreateStationResponse>, Status> {
         self.handle_create_station(request).await
     }
 

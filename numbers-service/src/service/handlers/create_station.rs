@@ -4,14 +4,14 @@ use rand::SeedableRng;
 use std::sync::{Arc, Mutex};
 use tonic::{Request, Response, Status};
 
-use crate::proto::numbers::{CreateStationReply, CreateStationRequest, Station};
+use crate::proto::numbers::{CreateStationRequest, CreateStationResponse, Station};
 use crate::types::StoredStation;
 
-impl crate::service::NumbersService {
+impl crate::service::NumbersStation {
     pub async fn handle_create_station(
         &self,
         request: Request<CreateStationRequest>,
-    ) -> Result<Response<CreateStationReply>, Status> {
+    ) -> Result<Response<CreateStationResponse>, Status> {
         let req = request.into_inner();
 
         let stations_lock = self
@@ -69,7 +69,7 @@ impl crate::service::NumbersService {
             .map_err(|_| Status::internal("Lock error"))?;
         stations_lock.insert(station_id, stored_station);
 
-        Ok(Response::new(CreateStationReply {
+        Ok(Response::new(CreateStationResponse {
             station: Some(station),
         }))
     }
@@ -78,12 +78,12 @@ impl crate::service::NumbersService {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::service::NumbersService;
+    use crate::service::NumbersStation;
     use std::collections::HashMap;
     use std::sync::Arc;
 
-    fn setup_service(max_stations: usize) -> NumbersService {
-        NumbersService {
+    fn setup_service(max_stations: usize) -> NumbersStation {
+        NumbersStation {
             stations: Arc::new(Mutex::new(HashMap::new())),
             max_stations,
             number_broadcasts: Arc::new(Mutex::new(HashMap::new())),
@@ -91,7 +91,7 @@ mod tests {
     }
 
     async fn create_station(
-        service: &NumbersService,
+        service: &NumbersStation,
         seed: Option<i32>,
     ) -> Result<Station, Status> {
         let request = Request::new(CreateStationRequest { seed });
@@ -99,7 +99,7 @@ mod tests {
         Ok(response.into_inner().station.unwrap())
     }
 
-    async fn create_station_expect_error(service: &NumbersService, seed: Option<i32>) -> Status {
+    async fn create_station_expect_error(service: &NumbersStation, seed: Option<i32>) -> Status {
         let request = Request::new(CreateStationRequest { seed });
         service.handle_create_station(request).await.unwrap_err()
     }

@@ -10,10 +10,9 @@ message Station {
   uint32 current_listeners = 3;
 }
 
-message ListStationsRequest {
-}
+message ListStationsRequest {}
 
-message ListStationsReply {
+message ListStationsResponse {
   repeated Station stations = 1;
 }
 
@@ -21,7 +20,7 @@ message CreateStationRequest {
   optional int32 seed = 1;
 }
 
-message CreateStationReply {
+message CreateStationResponse {
   Station station = 1;
 }
 
@@ -29,12 +28,16 @@ message StreamStationRequest {
   int32 station_id = 1;
 }
 
-message StreamStationReply {
+message StreamStationResponse {
   string message = 1;
 }
 
-service Numbers {
-  rpc ListStations (ListStationsRequest) returns (ListStationsReply) { option idempotency_level = NO_SIDE_EFFECTS; };
-  rpc CreateStation (CreateStationRequest) returns (CreateStationReply) { };
-  rpc StreamStation(StreamStationRequest) returns (stream StreamStationReply) { option idempotency_level = NO_SIDE_EFFECTS; }
+service NumbersService {
+  rpc ListStations(ListStationsRequest) returns (ListStationsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  rpc CreateStation(CreateStationRequest) returns (CreateStationResponse) {}
+  rpc StreamStation(StreamStationRequest) returns (stream StreamStationResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
 }

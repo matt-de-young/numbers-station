@@ -2,10 +2,10 @@ mod proto;
 mod service;
 mod types;
 
-use crate::proto::numbers::numbers_server::NumbersServer;
+use crate::proto::numbers::numbers_service_server::NumbersServiceServer;
 use figment::{providers::Env, Figment};
 use serde::Deserialize;
-use service::NumbersService;
+use service::NumbersStation;
 use std::time::Duration;
 use tonic::transport::Server;
 
@@ -55,16 +55,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let reflection_service = tonic_reflection::server::Builder::configure()
         .register_encoded_file_descriptor_set(proto::FILE_DESCRIPTOR_SET)
+        .register_encoded_file_descriptor_set(tonic_health::pb::FILE_DESCRIPTOR_SET)
         .build_v1()
         .unwrap();
 
     let (health_reporter, health_service) = tonic_health::server::health_reporter();
     health_reporter
-        .set_serving::<NumbersServer<NumbersService>>()
+        .set_serving::<NumbersServiceServer<NumbersStation>>()
         .await;
 
     let addr = config.address.parse()?;
-    let numbers_service = NumbersService::new(
+    let numbers_service = NumbersStation::new(
         config.max_stations,
         config.cleanup_interval(),
         config.inactive_threshold(),
@@ -73,7 +74,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     Server::builder()
         .add_service(reflection_service)
         .add_service(health_service)
-        .add_service(NumbersServer::new(numbers_service))
+        .add_service(NumbersServiceServer::new(numbers_service))
         .serve(addr)
         .await?;
 

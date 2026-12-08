@@ -4,6 +4,20 @@ This service is a gRPC random number generator inpired by radio [Numbers Station
 
 Once created, a station will stream a new random number every second. Stations can be created with a random or selected seed value, two stations with the same seed will always stream the same values. Once a station is created, the seed is secret. 
 
+## Protobuf
+
+The API is defined in `proto/` and managed with [Buf](https://buf.build). The Rust code in `numbers-service/src/gen/` and the reflection descriptor set `numbers-service/src/numbers.v1.binpb` are generated and committed, so building the service needs neither `buf` nor `protoc`.
+
+After changing a `.proto` file:
+
+```sh
+buf format -w
+buf lint
+buf breaking --against '.git#branch=main'
+buf generate
+buf build --as-file-descriptor-set -o numbers-service/src/numbers.v1.binpb
+```
+
 ## TODOS:
 - [ ] Telemetry
 - [ ] Logging

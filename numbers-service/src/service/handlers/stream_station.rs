@@ -7,7 +7,7 @@ use crate::proto::numbers::StreamStationRequest;
 use crate::service::stream::{NotifyOnDrop, TrackedStream};
 use crate::types::StreamResult;
 
-impl crate::service::NumbersService {
+impl crate::service::NumbersStation {
     pub async fn handle_stream_station(
         &self,
         request: Request<StreamStationRequest>,
@@ -76,7 +76,7 @@ impl crate::service::NumbersService {
 mod tests {
     use super::*;
     use crate::proto::numbers::Station;
-    use crate::service::NumbersService;
+    use crate::service::NumbersStation;
     use crate::types::StoredStation;
     use prost_types::Timestamp;
     use rand::rngs::SmallRng;
@@ -108,11 +108,11 @@ mod tests {
         }
     }
 
-    fn setup_service_with_station(station_id: i32) -> NumbersService {
+    fn setup_service_with_station(station_id: i32) -> NumbersStation {
         let mut stations = HashMap::new();
         stations.insert(station_id, create_test_station(station_id));
 
-        NumbersService {
+        NumbersStation {
             stations: Arc::new(Mutex::new(stations)),
             max_stations: 10,
             number_broadcasts: Arc::new(Mutex::new(HashMap::new())),
