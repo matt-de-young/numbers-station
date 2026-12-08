@@ -32,6 +32,38 @@ On SIGTERM or Ctrl-C the service stops accepting connections, sends `NOT_SERVING
 | `NUMBERS_INACTIVE_THRESHOLD_SECS` | `3600` | How long a station with no listeners is kept |
 | `RUST_LOG` | `info` | Log filter, e.g. `numbers_service=debug` |
 
+## Running in Kubernetes
+
+The `Dockerfile` builds a small distroless image, and `deploy/k8s` holds a Kustomize setup for a local cluster: a `numbers-station` namespace with one Deployment and a ClusterIP Service. Kubernetes' built-in gRPC probes use the health service.
+
+Build the image from the repository root:
+
+```sh
+docker build -t numbers-service:dev .
+```
+
+Make the image available to the cluster:
+
+| Cluster | Command |
+| --- | --- |
+| OrbStack, Docker Desktop | Nothing to do: the cluster uses the local Docker images |
+| kind | `kind load docker-image numbers-service:dev` |
+| k3d | `k3d image import numbers-service:dev` |
+| minikube | `minikube image load numbers-service:dev` |
+
+Deploy, then forward the port to reach it:
+
+```sh
+kubectl apply -k deploy/k8s
+kubectl -n numbers-station rollout status deploy/numbers-service
+kubectl -n numbers-station port-forward svc/numbers-service 50051:50051
+grpcurl -plaintext -d '{"seed": 42}' localhost:50051 numbers.v1.NumbersService/CreateStation
+```
+
+After rebuilding the image with the same tag, run `kubectl -n numbers-station rollout restart deploy/numbers-service` (after loading it again, for kind, k3d and minikube). Remove everything with `kubectl delete -k deploy/k8s`.
+
+Stations are kept in memory, so the Deployment runs a single replica and stations are lost when the pod restarts. Running more replicas would give each pod its own stations.
+
 ## Testing
 
 ```sh
@@ -61,7 +93,7 @@ buf breaking --against '.git#branch=main'
 - [x] Limit number of active stations
 - [x] Use Buf to manage protobuf
 - [x] Unit Tests
-- [ ] Containerize
+- [x] Containerize
 - [ ] Deploy
 - [ ] CD
 - [ ] Actual README

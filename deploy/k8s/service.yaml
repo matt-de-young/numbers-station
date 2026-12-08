@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: numbers-service
+spec:
+  selector:
+    app.kubernetes.io/name: numbers-service
+  ports:
+    - name: grpc
+      port: 50051
+      targetPort: grpc
+      appProtocol: kubernetes.io/h2c

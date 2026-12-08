@@ -1,0 +1,5 @@
+# Only proto/ and numbers-service/ are copied into the image.
+*
+!proto/
+!numbers-service/
+numbers-service/target/
