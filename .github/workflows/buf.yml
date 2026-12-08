@@ -3,7 +3,12 @@ name: Buf
 on:
   push:
     branches: [main]
+    paths: &paths
+      - proto/**
+      - buf.yaml
+      - .github/workflows/buf.yml
   pull_request:
+    paths: *paths
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
