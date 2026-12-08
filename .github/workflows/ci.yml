@@ -1,0 +1,113 @@
+name: CI
+
+# Runs each check workflow only when its inputs change, then reports one
+# result in the "CI checks" job. Branch protection should require only that
+# job: it always runs, and passes when every check passed or was skipped.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read # paths-filter lists a PR's files through the API
+    outputs:
+      buf: ${{ steps.filter.outputs.buf }}
+      rust: ${{ steps.filter.outputs.rust }}
+      msrv: ${{ steps.filter.outputs.msrv }}
+      kubernetes: ${{ steps.filter.outputs.kubernetes }}
+    steps:
+      # On pushes, paths-filter diffs against the previous commit with git.
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          # A change to ci.yml runs everything.
+          filters: |
+            buf:
+              - proto/**
+              - buf.yaml
+              - .github/workflows/buf.yml
+              - .github/workflows/ci.yml
+            rust:
+              - numbers-service/**
+              - proto/** # build.rs compiles the protos
+              - rust-toolchain.toml
+              - .github/workflows/rust-lint.yml
+              - .github/workflows/rust-test.yml
+              - .github/workflows/ci.yml
+            msrv:
+              # Uses the toolchain named by rust-version in Cargo.toml, not
+              # rust-toolchain.toml.
+              - numbers-service/**
+              - proto/**
+              - .github/workflows/msrv.yml
+              - .github/workflows/ci.yml
+            kubernetes:
+              - Dockerfile
+              - .dockerignore
+              - deploy/**
+              - rust-toolchain.toml
+              - numbers-service/Cargo.toml
+              - numbers-service/Cargo.lock
+              - .github/workflows/kubernetes.yml
+              - .github/workflows/ci.yml
+
+  buf:
+    name: Buf
+    needs: changes
+    if: needs.changes.outputs.buf == 'true'
+    permissions:
+      contents: read
+      pull-requests: write # buf-action posts a summary comment on PRs
+    uses: ./.github/workflows/buf.yml
+
+  rust-lint:
+    name: Rust lint
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    uses: ./.github/workflows/rust-lint.yml
+
+  rust-test:
+    name: Rust test
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    uses: ./.github/workflows/rust-test.yml
+
+  msrv:
+    name: Rust MSRV
+    needs: changes
+    if: needs.changes.outputs.msrv == 'true'
+    uses: ./.github/workflows/msrv.yml
+
+  kubernetes:
+    name: Kubernetes
+    needs: changes
+    if: needs.changes.outputs.kubernetes == 'true'
+    uses: ./.github/workflows/kubernetes.yml
+
+  ci-checks:
+    name: CI checks
+    needs: [changes, buf, rust-lint, rust-test, msrv, kubernetes]
+    # Run even when a check failed or was skipped, so this job always reports.
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check results
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          # Only success and skipped pass; failure and cancelled fail.
+          echo "$RESULTS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")' > /dev/null

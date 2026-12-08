@@ -1,19 +1,7 @@
 name: Rust lint
 
-on:
-  push:
-    branches: [main]
-    paths: &paths
-      - numbers-service/**
-      - proto/**
-      - rust-toolchain.toml
-      - .github/workflows/rust-lint.yml
-  pull_request:
-    paths: *paths
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+# Called from ci.yml, which decides whether it runs.
+on: workflow_call
 
 permissions:
   contents: read

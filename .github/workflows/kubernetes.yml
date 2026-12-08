@@ -1,24 +1,7 @@
 name: Kubernetes
 
-# Runs only when the container setup, the deploy manifests or the
-# dependencies change. Service code is covered by the Rust tests.
-on:
-  push:
-    branches: [main]
-    paths: &paths
-      - Dockerfile
-      - .dockerignore
-      - deploy/**
-      - rust-toolchain.toml
-      - numbers-service/Cargo.toml
-      - numbers-service/Cargo.lock
-      - .github/workflows/kubernetes.yml
-  pull_request:
-    paths: *paths
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+# Called from ci.yml, which decides whether it runs.
+on: workflow_call
 
 permissions:
   contents: read
