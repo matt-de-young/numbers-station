@@ -101,21 +101,3 @@ jobs:
           workspaces: numbers-service
       - name: Check
         run: cargo +"$MSRV" check --all-targets --locked
-
-  # Smoke test: builds the image, deploys it to a throwaway kind cluster on the
-  # runner, and waits for the gRPC readiness probe to pass.
-  kubernetes:
-    name: Kubernetes
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: helm/kind-action@v1
-      - name: Build
-        run: |
-          rust=$(grep -m1 '^channel' rust-toolchain.toml | cut -d'"' -f2)
-          docker build --build-arg RUST_VERSION="$rust" -t numbers-service:dev .
-          kind load docker-image numbers-service:dev --name chart-testing
-      - name: Deploy
-        run: |
-          kubectl apply -k deploy/k8s
-          kubectl -n numbers-station rollout status deploy/numbers-service --timeout=120s

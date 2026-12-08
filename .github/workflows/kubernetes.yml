@@ -1,0 +1,41 @@
+name: Kubernetes
+
+# Separate from ci.yml so it can run only when the container or deploy setup
+# changes. Service code is covered by the Rust tests.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - Dockerfile
+      - .dockerignore
+      - deploy/**
+      - rust-toolchain.toml
+      - .github/workflows/kubernetes.yml
+  pull_request:
+    paths: *paths
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Smoke test: builds the image, deploys it to a throwaway kind cluster on the
+  # runner, and waits for the gRPC readiness probe to pass.
+  kubernetes:
+    name: Kubernetes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: helm/kind-action@v1
+      - name: Build
+        run: |
+          rust=$(grep -m1 '^channel' rust-toolchain.toml | cut -d'"' -f2)
+          docker build --build-arg RUST_VERSION="$rust" -t numbers-service:dev .
+          kind load docker-image numbers-service:dev --name chart-testing
+      - name: Deploy
+        run: |
+          kubectl apply -k deploy/k8s
+          kubectl -n numbers-station rollout status deploy/numbers-service --timeout=120s
