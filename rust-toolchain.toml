@@ -1,0 +1,6 @@
+# Pinned so a new stable release (and its new clippy lints) can't break CI
+# without a code change. Bump deliberately.
+[toolchain]
+channel = "1.100"
+components = ["rustfmt", "clippy"]
+profile = "minimal"
