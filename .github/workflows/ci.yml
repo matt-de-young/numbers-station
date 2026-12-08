@@ -41,8 +41,11 @@ jobs:
             exit 1
           fi
 
-  rust:
-    name: Rust
+  # Lint and test run as parallel jobs: clippy only type-checks while tests do
+  # a full build, so they share little build output, and the split gives
+  # separate PR checks. rust-cache keys by job, so each keeps its own cache.
+  rust-lint:
+    name: Rust lint
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -60,6 +63,22 @@ jobs:
       - name: Format
         run: cargo fmt --check
       - name: Clippy
+        if: ${{ !cancelled() }}
         run: cargo clippy --all-targets --locked -- -D warnings
+
+  rust-test:
+    name: Rust test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: numbers-service
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: numbers-service
       - name: Test
         run: cargo test --locked
