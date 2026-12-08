@@ -1,11 +1,11 @@
-use crate::proto::numbers::{ListStationsReply, ListStationsRequest, Station};
+use crate::proto::numbers::{ListStationsRequest, ListStationsResponse, Station};
 use tonic::{Request, Response, Status};
 
-impl crate::service::NumbersService {
+impl crate::service::NumbersStation {
     pub async fn handle_list_stations(
         &self,
         _request: Request<ListStationsRequest>,
-    ) -> Result<Response<ListStationsReply>, Status> {
+    ) -> Result<Response<ListStationsResponse>, Status> {
         let stations_lock = self
             .stations
             .lock()
@@ -22,14 +22,14 @@ impl crate::service::NumbersService {
             })
             .collect();
 
-        Ok(Response::new(ListStationsReply { stations }))
+        Ok(Response::new(ListStationsResponse { stations }))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::service::NumbersService;
+    use crate::service::NumbersStation;
     use crate::types::StoredStation;
     use prost_types::Timestamp;
     use rand::rngs::SmallRng;
@@ -61,13 +61,13 @@ mod tests {
         }
     }
 
-    fn setup_service_with_stations(stations: Vec<(i32, u32)>) -> NumbersService {
+    fn setup_service_with_stations(stations: Vec<(i32, u32)>) -> NumbersStation {
         let mut stations_map = HashMap::new();
         for (id, listeners) in stations {
             stations_map.insert(id, create_test_station(id, listeners));
         }
 
-        NumbersService {
+        NumbersStation {
             stations: Arc::new(Mutex::new(stations_map)),
             max_stations: 10,
             number_broadcasts: Arc::new(Mutex::new(HashMap::new())),
