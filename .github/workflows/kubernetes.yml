@@ -1,7 +1,7 @@
 name: Kubernetes
 
-# Separate from ci.yml so it can run only when the container or deploy setup
-# changes. Service code is covered by the Rust tests.
+# Runs only when the container setup, the deploy manifests or the
+# dependencies change. Service code is covered by the Rust tests.
 on:
   push:
     branches: [main]
@@ -10,6 +10,8 @@ on:
       - .dockerignore
       - deploy/**
       - rust-toolchain.toml
+      - numbers-service/Cargo.toml
+      - numbers-service/Cargo.lock
       - .github/workflows/kubernetes.yml
   pull_request:
     paths: *paths

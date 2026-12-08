@@ -77,7 +77,7 @@ Unit tests live next to the code. `tests/grpc.rs` runs the real server on a loca
 
 The API is defined in `proto/` and managed with [Buf](https://buf.build). The Rust code and the reflection descriptor set are generated from it at build time by `numbers-service/build.rs`, using [`protox`](https://github.com/andrewhickman/protox) (a protobuf compiler written in Rust), so building the service needs neither `buf` nor `protoc`, and no generated code is committed.
 
-Use buf **1.76.0**, the version CI pins (`BUF_VERSION` in `.github/workflows/ci.yml`). After changing a `.proto` file:
+Use buf **1.76.0**, the version CI pins (`BUF_VERSION` in `.github/workflows/buf.yml`). After changing a `.proto` file:
 
 ```sh
 buf format -w

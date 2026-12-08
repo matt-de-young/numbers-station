@@ -1,0 +1,32 @@
+name: Rust test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  rust-test:
+    name: Rust test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: numbers-service
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v7
+      # Installs the toolchain pinned in rust-toolchain.toml.
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: numbers-service
+      - name: Test
+        run: cargo test --locked

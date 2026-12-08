@@ -1,0 +1,38 @@
+name: Rust lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Separate from the tests: clippy only type-checks while tests do a full
+  # build, so they share little build output. rust-cache keys by job, so each
+  # keeps its own cache.
+  rust-lint:
+    name: Rust lint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: numbers-service
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v7
+      # Installs the toolchain pinned in rust-toolchain.toml.
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: numbers-service
+      - name: Format
+        run: cargo fmt --check
+      - name: Clippy
+        if: ${{ !cancelled() }}
+        run: cargo clippy --all-targets --locked -- -D warnings

@@ -1,0 +1,37 @@
+name: Rust MSRV
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Checks the crate still builds on the minimum supported Rust version
+  # declared as `rust-version` in Cargo.toml.
+  msrv:
+    name: Rust MSRV
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: numbers-service
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the MSRV toolchain
+        run: |
+          msrv=$(grep -m1 '^rust-version' Cargo.toml | cut -d'"' -f2)
+          rustup toolchain install "$msrv" --profile minimal
+          echo "MSRV=$msrv" >> "$GITHUB_ENV"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: numbers-service
+      - name: Check
+        run: cargo +"$MSRV" check --all-targets --locked
