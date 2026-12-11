@@ -1,0 +1,33 @@
+name: Buf
+
+# Called from ci.yml, which decides whether it runs.
+on: workflow_call
+
+permissions:
+  contents: read
+
+env:
+  # Pinned so lint and format results don't change with buf releases. Use the
+  # same version locally (see README).
+  BUF_VERSION: 1.76.0
+
+jobs:
+  buf:
+    name: Buf
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # buf-action posts a summary comment on PRs
+    steps:
+      - uses: actions/checkout@v7
+      # Always runs `buf build`. On pull requests it also runs lint, a format
+      # check and a breaking-change check against the PR's base branch.
+      # BSR push/archive are disabled: the module isn't published.
+      - uses: bufbuild/buf-action@v1
+        with:
+          version: ${{ env.BUF_VERSION }}
+          push: false
+          archive: false
+          # buf-action already skips fork PRs. Dependabot PRs also get a
+          # read-only token, so posting the comment would fail the job.
+          pr_comment: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}

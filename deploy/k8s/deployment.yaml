@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: numbers-service
+spec:
+  # Stations live in the pod's memory, so a second replica would have its own
+  # stations: a station created on one pod would be NOT_FOUND on the other.
+  replicas: 1
+  # Replace rather than roll: stations don't survive a restart either way, and
+  # this never has two pods serving different stations at once.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: numbers-service
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: numbers-service
+    spec:
+      automountServiceAccountToken: false
+      # The service drains for up to 10 seconds after SIGTERM.
+      terminationGracePeriodSeconds: 20
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: numbers-service
+          # A local image: build it, then load it into the cluster (see README).
+          image: numbers-service:dev
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: grpc
+              containerPort: 50051
+          env:
+            - name: RUST_LOG
+              value: info
+          # Kubernetes' built-in gRPC probes call grpc.health.v1.Health/Check.
+          # The empty service name reports the server as a whole.
+          startupProbe:
+            grpc:
+              port: 50051
+            periodSeconds: 1
+            failureThreshold: 30
+          readinessProbe:
+            grpc:
+              port: 50051
+            periodSeconds: 5
+          livenessProbe:
+            grpc:
+              port: 50051
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]

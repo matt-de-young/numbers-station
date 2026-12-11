@@ -1,0 +1,26 @@
+name: Rust test
+
+# Called from ci.yml, which decides whether it runs.
+on: workflow_call
+
+permissions:
+  contents: read
+
+jobs:
+  rust-test:
+    name: Rust test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: numbers-service
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v7
+      # Installs the toolchain pinned in rust-toolchain.toml.
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: numbers-service
+      - name: Test
+        run: cargo test --locked
